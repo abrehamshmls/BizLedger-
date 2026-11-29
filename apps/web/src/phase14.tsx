@@ -1,0 +1,24 @@
+import {useState} from 'react';
+import {supabase} from './lib/supabase';
+import type {Membership} from './types';
+
+function PageTitle({title,subtitle}:{title:string;subtitle?:string}){return <div className="page-heading"><div><h1>{title}</h1>{subtitle&&<p className="muted">{subtitle}</p>}</div></div>}
+function money(v:any){return `ETB ${Number(v||0).toLocaleString('en-ET',{minimumFractionDigits:2,maximumFractionDigits:2})}`}
+function Check({ok,label}:{ok:boolean;label:string}){return <div className="metric"><strong>{ok?'✓':'!'}</strong><span>{label}</span></div>}
+export function MigrationReconciliation({membership}:{membership:Membership}){
+ const [batch,setBatch]=useState(''); const [result,setResult]=useState<any>(null); const [error,setError]=useState(''); const [busy,setBusy]=useState(false); const [notes,setNotes]=useState('');
+ async function run(){setError('');setResult(null);if(!batch.trim())return setError('Enter the migration batch ID.');setBusy(true);try{const {data,error}=await supabase.rpc('get_migration_reconciliation',{p_batch:batch.trim()});if(error)throw error;setResult(data)}catch(e){setError(e instanceof Error?e.message:'Reconciliation failed.')}finally{setBusy(false)}}
+ async function signoff(){if(!result?.full_cutover_ready)return;if(!confirm('Sign off this migration as reconciled and ready for cutover?'))return;setBusy(true);setError('');try{const {data,error}=await supabase.rpc('sign_off_migration_reconciliation',{p_batch:batch.trim(),p_notes:notes||null});if(error)throw error;setResult(data)}catch(e){setError(e instanceof Error?e.message:'Sign-off failed.')}finally{setBusy(false)}}
+ const core=result?.core||{}; const journal=result?.journal||{};
+ return <><PageTitle title="Migration Reconciliation" subtitle="Compare staged legacy totals with the new ledger before cutover."/>
+ <section className="card panel"><h2>1. Select the migration batch</h2><p className="muted">Use the UUID shown by the Financial Migration screen. This page is read-only until an explicit sign-off is performed.</p><input value={batch} onChange={e=>setBatch(e.target.value)} placeholder="Migration batch UUID"/><div className="actions"><button disabled={busy||!batch.trim()} onClick={run}>{busy?'Checking…':'Run reconciliation'}</button></div>{error&&<div className="error">{error}</div>}</section>
+ {result&&<>
+ <div className="cards five"><Check ok={journal.balanced} label="Journal balanced"/><Check ok={Number(result.duplicate_staged_keys||0)===0} label="No duplicate staged keys"/><Check ok={Number(result.unimported_rows||0)===0} label="All rows resolved"/><Check ok={Math.abs(Number(core.sales?.difference||0))<0.01} label="Sales match"/><Check ok={Math.abs(Number(core.purchases?.difference||0))<0.01} label="Purchases match"/></div>
+ <section className="card panel"><h2>Core financial comparison</h2><table><thead><tr><th>Module</th><th>Legacy</th><th>New ledger</th><th>Difference</th></tr></thead><tbody>{[['Sales',core.sales],['Purchases',core.purchases],['Expenses',core.expenses],['Payments',core.payments]].map(([name,x]:any)=><tr key={name}><td>{name}</td><td>{money(x?.legacy)}</td><td>{money(x?.new)}</td><td>{money(x?.difference)}</td></tr>)}</tbody></table></section>
+ <section className="card panel"><h2>Current balances</h2><div className="cards two"><div className="metric"><span>Receivables</span><strong>{money(core.receivables)}</strong></div><div className="metric"><span>Payables</span><strong>{money(core.payables)}</strong></div></div></section>
+ <section className="card panel"><h2>Module coverage</h2><div className="table-wrap"><table><thead><tr><th>Module</th><th>Rows</th><th>Imported</th><th>Review</th><th>Errors</th><th>Skipped</th><th>Amount</th></tr></thead><tbody>{Object.entries(result.modules||{}).map(([m,x]:any)=><tr key={m}><td>{m}</td><td>{x.rows}</td><td>{x.imported}</td><td>{x.review}</td><td>{x.errors}</td><td>{x.skipped}</td><td>{money(x.amount)}</td></tr>)}</tbody></table></div></section>
+ <section className="card panel"><h2>Journal control</h2><p>Total debits: <strong>{money(journal.debits)}</strong> · Total credits: <strong>{money(journal.credits)}</strong> · Difference: <strong>{money(journal.difference)}</strong></p></section>
+ <section className="card panel"><h2>2. Migration sign-off</h2>{result.full_cutover_ready?<><p className="muted">All reconciliation gates currently pass. Record an explicit sign-off only after reviewing the figures above.</p><label>Sign-off notes<textarea value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Optional reconciliation notes"/></label><button disabled={busy} onClick={signoff}>{busy?'Signing off…':'Sign off migration'}</button></>:<p className="error">Full cutover is blocked. Resolve the differences, unresolved rows, duplicates, or missing migration stages shown above and run reconciliation again.</p>}</section>
+ </>}
+ </>;
+}

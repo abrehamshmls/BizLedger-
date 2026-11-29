@@ -1,0 +1,17 @@
+import { useState } from 'react';
+import { supabase } from './lib/supabase';
+import type { Membership } from './types';
+
+function PageTitle({title,subtitle}:{title:string;subtitle?:string}){return <div className="page-heading"><div><h1>{title}</h1>{subtitle&&<p className="muted">{subtitle}</p>}</div></div>}
+function Metric({label,value,hint}:{label:string;value:string;hint:string}){return <div className="metric"><span>{label}</span><strong>{value}</strong><small>{hint}</small></div>}
+
+export function ProductionOps({membership}:{membership:Membership}){
+ const [report,setReport]=useState<any>(null); const [check,setCheck]=useState<any>(null); const [error,setError]=useState(''); const [busy,setBusy]=useState(false);
+ async function load(){setBusy(true);setError('');try{const [a,b]=await Promise.all([supabase.rpc('get_production_release_report',{p_org:membership.organization_id}),supabase.rpc('run_production_recovery_checks',{p_org:membership.organization_id})]);if(a.error)throw a.error;if(b.error)throw b.error;setReport(a.data);setCheck(b.data);}catch(e){setError(e instanceof Error?e.message:'Production check failed.')}finally{setBusy(false)}}
+ return <><PageTitle title="Production operations" subtitle="Release safeguards, recovery checks and privacy-safe operational visibility."/>
+ <section className="card panel"><h2>Run production checks</h2><p className="muted">These checks are read-only. They do not repair accounting data, change balances, or bypass posting workflows.</p><button disabled={busy} onClick={load}>{busy?'Checking…':'Run production checks'}</button>{error&&<div className="error">{error}</div>}</section>
+ {report&&<div className="cards five"><Metric label="Cutover" value={report.cutover_locked?'LOCKED':'OPEN'} hint="Migration state"/><Metric label="Errors" value={String(report.recent_error_events)} hint="Last 24 hours"/><Metric label="Active ops" value={String(report.active_operations)} hint="Uncompleted idempotency keys"/><Metric label="Stale ops" value={String(report.stale_operations)} hint="Older than 30 minutes"/><Metric label="Recovery" value={check?.ready?'PASS':'REVIEW'} hint="Latest diagnostic run"/></div>}
+ <section className="card panel"><h2>Release safeguards</h2><ul className="clean"><li>Database permissions remain the primary security boundary.</li><li>Financial mutations use controlled posting functions rather than direct journal writes.</li><li>Critical operations support idempotent retry keys.</li><li>Application errors are recorded without sending financial payloads to third parties.</li><li>Backups and restore tests must be performed at the Supabase/project infrastructure level.</li><li>Production deployment should require a successful migration check and a tested rollback plan.</li></ul></section>
+ <section className="card panel"><h2>Backup & recovery runbook</h2><ol className="clean"><li>Take the provider/database backup before schema releases.</li><li>Record the migration version being deployed.</li><li>Apply migrations in order and verify the production recovery check.</li><li>For a suspected accounting corruption event, stop financial writes before investigation.</li><li>Restore only through the database/provider recovery process; do not reconstruct posted journals from browser state.</li><li>After recovery, rerun integrity, reliability and reconciliation checks before reopening financial entry.</li></ol></section>
+ </>;
+}
