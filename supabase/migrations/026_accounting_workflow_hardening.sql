@@ -53,13 +53,8 @@ begin
   return v_tx;
 end; $$;
 
-end; $$;
-
 revoke all on function public.post_journal(uuid,date,text,text,text,uuid,jsonb) from public;
 revoke all on function public.post_journal(uuid,date,text,text,text,uuid,jsonb) from anon;
-grant execute on function public.post_journal(uuid,date,text,text,text,uuid,jsonb) to authenticated;
-
-create or replace function public.accounting_workflow_diagnostics(p_org uuid)
 grant execute on function public.post_journal(uuid,date,text,text,text,uuid,jsonb) to authenticated;
 
 create or replace function public.accounting_workflow_diagnostics(p_org uuid)
