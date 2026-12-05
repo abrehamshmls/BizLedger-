@@ -105,6 +105,9 @@ begin
     union all select e.id from public.expenses e where e.organization_id=p_org and e.status='DRAFT' and exists(select 1 from public.financial_transactions t where t.organization_id=p_org and t.source_type='EXPENSE' and t.source_id=e.id and t.posted=true)
   ) x;
 end; $$;
+
+revoke all on function public.accounting_workflow_diagnostics(uuid) from public;
+revoke all on function public.accounting_workflow_diagnostics(uuid) from anon;
 grant execute on function public.accounting_workflow_diagnostics(uuid) to authenticated;
 
 create index if not exists idx_financial_transactions_org_source on public.financial_transactions(organization_id,source_type,source_id,posted);
