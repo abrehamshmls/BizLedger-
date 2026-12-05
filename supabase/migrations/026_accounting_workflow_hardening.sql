@@ -15,6 +15,9 @@ begin
     raise exception 'Account type % is not allowed for this operation',v_type;
   end if;
 end; $$;
+
+revoke all on function public.assert_account_in_org(uuid,uuid,text[]) from public;
+revoke all on function public.assert_account_in_org(uuid,uuid,text[]) from anon;
 grant execute on function public.assert_account_in_org(uuid,uuid,text[]) to authenticated;
 
 -- Strengthen the journal boundary: every account must belong to the same tenant and
