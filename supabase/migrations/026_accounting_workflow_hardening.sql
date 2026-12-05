@@ -5,6 +5,9 @@ create or replace function public.assert_account_in_org(p_org uuid,p_account uui
 returns void language plpgsql security definer set search_path=public as $$
 declare v_type text;
 begin
+  if not public.is_org_member(p_org) then
+    raise exception 'Not authorized';
+  end if;
   if p_account is null then raise exception 'Account is required'; end if;
   select type into v_type from public.accounts where id=p_account and organization_id=p_org and active=true;
   if v_type is null then raise exception 'Account does not belong to this organization or is inactive'; end if;
