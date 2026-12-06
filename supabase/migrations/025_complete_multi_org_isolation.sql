@@ -31,8 +31,9 @@ as $$
     public.user_has_active_membership(p_org),
     o.id,
     o.name
-  from public.organizations o
-  where o.id = p_org;
+    from public.organizations o
+  where o.id = p_org
+    and public.user_has_active_membership(p_org);
 $$;
 
 revoke all on function public.organization_context_status(uuid) from public;

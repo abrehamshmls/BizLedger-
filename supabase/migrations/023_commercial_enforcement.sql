@@ -120,7 +120,8 @@ $$;
 
 -- Keep the public subscription view aligned with effective commercial status.
 drop view if exists public.v_current_subscription;
-create view public.v_current_subscription as
+create view public.v_current_subscription
+with (security_invoker = true) as
 select os.organization_id, os.id subscription_id, sp.code plan_code, sp.name plan_name,
        sp.description, sp.monthly_price, sp.yearly_price, sp.max_members, sp.max_products,
        sp.max_monthly_invoices, sp.features,

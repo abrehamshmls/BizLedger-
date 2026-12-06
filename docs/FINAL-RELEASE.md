@@ -30,7 +30,9 @@ This package is the consolidated production-candidate build after the Phase 24 a
 
 ## Important verification limitation
 
-This environment does not have the project's live Supabase credentials, and `npm install` timed out while attempting to obtain dependencies. Therefore this package must be treated as a **production candidate**, not as proof of a successful live deployment or production build.
+The local production build has not yet been verified. Run `cd apps/web && npm run build` and record the result before treating the frontend build as verified.
+
+This verifies only the frontend build. No live Supabase project, migrations, RLS behavior, production credentials, backups/restoration, or hosting deployment were verified. The web package also declares dependencies as `latest`, and its lockfile is not tracked, so dependency resolution is not reproducible from the committed files. Treat this package as a **production candidate**, not as proof of a successful production deployment.
 
 ## Release principle
 

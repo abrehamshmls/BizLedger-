@@ -11,13 +11,13 @@ create index if not exists idx_ft_org_date_posted
 create index if not exists idx_ftl_account
   on public.financial_transaction_lines(account_id);
 
-create or replace function public.is_org_member(p_org uuid)
+create or replace function public.is_org_member(target_org uuid)
 returns boolean
 language sql stable security definer set search_path = public
 as $$
   select exists (
     select 1 from public.organization_members m
-    where m.organization_id = p_org
+    where m.organization_id = target_org
       and m.user_id = auth.uid()
       and m.status = 'ACTIVE'
   );
