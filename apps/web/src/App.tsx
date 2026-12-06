@@ -91,7 +91,6 @@ function App(){
   async function signOut(){await supabase.auth.signOut();setSession(null);setMemberships([]);setCurrentOrgId('');localStorage.removeItem('bizledger_active_org');}
   if(loading)return <div className="loading">Loading BizLedger…</div>;
   const membership=memberships.find(m=>m.organization_id===currentOrgId);
-  if(session && !membership) return <Routes><Route path="*" element={<div className="shell"><main className="main"><div className="card panel"><h1>No active business</h1><p className="muted">Your account does not currently have an active business membership. Ask a business owner to invite you, or sign out and use another account.</p><button onClick={signOut}>Sign out</button></div></main></div>}/></Routes>;
   return <Routes><Route path="/invite/:token" element={<InviteRoute session={session}/>}/><Route path="/login" element={session?<Navigate to="/"/>:<Auth mode="login"/>}/><Route path="/signup" element={session?<Navigate to="/"/>:<Auth mode="signup"/>}/>{session?<Route path="*" element={membership?<Shell membership={membership} memberships={memberships} onOrganizationChange={switchOrganization} onSignOut={signOut}><Routes>
     <Route path="/" element={<Dashboard membership={membership}/>}/>
     <Route path="/contacts" element={<Contacts organizationId={membership.organization_id}/>}/>
