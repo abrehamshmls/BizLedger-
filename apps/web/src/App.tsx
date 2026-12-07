@@ -42,7 +42,193 @@ function OrganizationSwitcher({memberships,current,onChange}:{memberships:Member
   return <label className="org-switcher"><span>Business</span><select value={current.organization_id} onChange={e=>onChange(e.target.value)}>{memberships.map(m=><option key={m.organization_id} value={m.organization_id}>{m.organizations.name}</option>)}</select></label>;
 }
 
-function Shell({membership,memberships,onOrganizationChange,onSignOut,children}:{membership:Membership;memberships:Membership[];onOrganizationChange:(id:string)=>void;onSignOut:()=>void;children:React.ReactNode}){const nav=useNavigate();const loc=useLocation();const items=[['/','Dashboard'],['/contacts','Contacts'],['/products','Products'],['/sales','Sales'],['/purchases','Purchases'],['/expenses','Expenses'],['/inventory','Inventory'],['/production','Production'],['/loans','Loans'],['/withholding','Withholding'],['/reports','Reports'],['/documents','Documents'],['/billing','Subscription'],['/team','Team'],['/audit','Audit log'],['/migration','Migration'],['/migration/financial','Financial migration'],['/migration/reconciliation','Migration reconciliation'],['/migration/cutover','Migration cutover'],['/integrity','Operational integrity'],['/reliability','Reliability & recovery'],['/accounting-workflow','Accounting workflow'],['/settings','Settings']];return <div className="app-shell"><header><div className="brand">Biz<span>Ledger</span></div><div className="header-right"><OrganizationSwitcher memberships={memberships} current={membership} onChange={onOrganizationChange}/><span>{membership.organizations.name}</span><span className="role">{membership.roles?.name??'Member'}</span><button className="ghost" onClick={onSignOut}>Sign out</button></div></header><aside>{items.map(([path,label])=><div key={path} className={`nav-item ${loc.pathname===path?'active':''}`} onClick={()=>nav(path)}>{label}</div>)}</aside><nav className="mobile-nav">{items.slice(0,6).map(([path,label])=><button key={path} className={loc.pathname===path?'active':''} onClick={()=>nav(path)}>{label}</button>)}</nav><main className="content">{children}</main></div>}
+
+function Shell({
+  membership,
+  memberships,
+  onOrganizationChange,
+  onSignOut,
+  children
+}: {
+  membership: Membership;
+  memberships: Membership[];
+  onOrganizationChange: (id: string) => void;
+  onSignOut: () => void;
+  children: React.ReactNode;
+}) {
+  const nav = useNavigate();
+  const loc = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const items = [
+    ['/', 'Dashboard'],
+    ['/contacts', 'Contacts'],
+    ['/products', 'Products'],
+    ['/sales', 'Sales'],
+    ['/purchases', 'Purchases'],
+    ['/expenses', 'Expenses'],
+    ['/inventory', 'Inventory'],
+    ['/production', 'Production'],
+    ['/loans', 'Loans'],
+    ['/withholding', 'Withholding'],
+    ['/reports', 'Reports'],
+    ['/documents', 'Documents'],
+    ['/billing', 'Subscription'],
+    ['/team', 'Team'],
+    ['/audit', 'Audit log'],
+    ['/migration', 'Migration'],
+    ['/migration/financial', 'Financial migration'],
+    ['/migration/reconciliation', 'Migration reconciliation'],
+    ['/migration/cutover', 'Migration cutover'],
+    ['/integrity', 'Operational integrity'],
+    ['/reliability', 'Reliability & recovery'],
+    ['/accounting-workflow', 'Accounting workflow'],
+    ['/settings', 'Settings']
+  ];
+
+  return (
+    <div className="app-shell">
+      <header>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12
+        }}>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open navigation menu"
+            style={{ fontSize: 25 }}
+          >
+            ☰
+          </button>
+
+          <div className="brand">
+            Biz<span>Ledger</span>
+          </div>
+        </div>
+
+        <div className="header-right">
+          <OrganizationSwitcher
+            memberships={memberships}
+            current={membership}
+            onChange={onOrganizationChange}
+          />
+          <span>{membership.organizations.name}</span>
+          <span className="role">
+            {membership.roles?.name ?? 'Member'}
+          </span>
+        </div>
+      </header>
+
+      {menuOpen && (
+        <>
+          <div
+            onClick={() => setMenuOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              background: 'rgba(0,0,0,0.5)',
+              zIndex: 1000
+            }}
+          />
+
+          <aside
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              bottom: 0,
+              width: 'min(320px, 85vw)',
+              overflowY: 'auto',
+              background: 'var(--surface, #ffffff)',
+              color: 'var(--text, #222222)',
+              zIndex: 1001,
+              padding: 16,
+              boxShadow: '4px 0 18px rgba(0,0,0,0.2)'
+            }}
+          >
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 20
+            }}>
+              <div className="brand">
+                Biz<span>Ledger</span>
+              </div>
+
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setMenuOpen(false)}
+                aria-label="Close navigation menu"
+              >
+                ×
+              </button>
+            </div>
+
+            <div style={{
+              marginBottom: 16,
+              fontWeight: 600
+            }}>
+              {membership.organizations.name}
+            </div>
+
+            {items.map(([path, label]) => (
+              <button
+                key={path}
+                type="button"
+                onClick={() => {
+                  nav(path);
+                  setMenuOpen(false);
+                }}
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  textAlign: 'left',
+                  padding: '12px 14px',
+                  marginBottom: 4,
+                  border: 0,
+                  borderRadius: 8,
+                  background:
+                    loc.pathname === path
+                      ? 'var(--primary, #e8eefc)'
+                      : 'transparent',
+                  color: 'inherit',
+                  fontSize: 15,
+                  cursor: 'pointer'
+                }}
+              >
+                {label}
+              </button>
+            ))}
+
+            <hr style={{ margin: '16px 0' }} />
+
+            <button
+              type="button"
+              className="danger"
+              onClick={onSignOut}
+              style={{
+                width: '100%',
+                padding: 12
+              }}
+            >
+              Sign out
+            </button>
+          </aside>
+        </>
+      )}
+
+      <main className="content">
+        {children}
+      </main>
+    </div>
+  );
+}
+
 
 function Dashboard({membership}:{membership:Membership}){const[summary,setSummary]=useState<AccountingSummary|null>(null);const[inventory,setInventory]=useState<InventorySummary|null>(null);const[error,setError]=useState('');useEffect(()=>{loadAccountingSummary(membership.organization_id).then(setSummary).catch(e=>setError(e.message));loadInventorySummary(membership.organization_id).then(setInventory).catch(e=>setError(e.message))},[membership.organization_id]);return <><PageTitle title="Dashboard" subtitle="Live balances from the accounting engine."/><LaunchReady organizationId={membership.organization_id}/>{error&&<div className="error">{error}</div>}<div className="cards five"><Metric label="Sales" value={money(summary?.sales??0)} hint="Posted sales"/><Metric label="Receivables" value={money(summary?.receivables??0)} hint="Outstanding"/><Metric label="Payables" value={money(summary?.payables??0)} hint="Outstanding"/><Metric label="Cash + bank" value={money(summary?.cash??0)} hint="Available balances"/><Metric label="Inventory" value={money(inventory?.total_value??0)} hint={`${inventory?.product_count??0} tracked products`}/></div><div className="two-col"><section className="card panel"><h2>How BizLedger records a sale</h2><p className="muted">Create a draft invoice, add lines, then post it. Posting creates the journal entry and, for stocked products, records COGS and inventory movement.</p></section><section className="card panel"><h2>Next operating steps</h2><ul className="clean"><li>Add customers and suppliers</li><li>Add products and opening stock</li><li>Record sales and purchases</li><li>Record later customer/supplier payments</li></ul></section></div></>}
 function PageTitle({title,subtitle,action}:{title:string;subtitle?:string;action?:React.ReactNode}){return <div className="page-heading"><div><h1>{title}</h1>{subtitle&&<p className="muted">{subtitle}</p>}</div>{action}</div>}
