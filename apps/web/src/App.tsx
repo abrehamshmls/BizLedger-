@@ -42,7 +42,6 @@ function OrganizationSwitcher({memberships,current,onChange}:{memberships:Member
   return <label className="org-switcher"><span>Business</span><select value={current.organization_id} onChange={e=>onChange(e.target.value)}>{memberships.map(m=><option key={m.organization_id} value={m.organization_id}>{m.organizations.name}</option>)}</select></label>;
 }
 
-
 function Shell({
   membership,
   memberships,
@@ -136,6 +135,9 @@ function Shell({
 
           <aside
             style={{
+display: 'block',
+visibility: 'visible',
+opacity: 1,
               position: 'fixed',
               top: 0,
               left: 0,
