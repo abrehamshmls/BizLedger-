@@ -144,7 +144,7 @@ function Shell({
               overflowY: 'auto',
               background: 'var(--surface, #ffffff)',
               color: 'var(--text, #222222)',
-              zIndex: 1001,
+              zIndex: 99999,
               padding: 16,
               boxShadow: '4px 0 18px rgba(0,0,0,0.2)'
             }}
