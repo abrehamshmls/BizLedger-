@@ -265,10 +265,35 @@ async function load(){
   setProducts(p.data||[]);
   setBalances(b.data||[]);
 }
-[membership.organization_id]);async function opening(e:React.FormEvent){e.preventDefault();const{error}=await supabase.rpc('post_inventory_opening',{p_org:membership.organization_id,p_product:form.product,p_date:form.date,p_quantity:Number(form.qty),p_unit_cost:Number(form.cost),p_reference:form.reference||null});if(error)setError(error.message);else{setOpen(false);load()}}return <><PageTitle title="Inventory" subtitle="Movement ledger and weighted-average valuation." action={<button onClick={()=>setOpen(true)}>+ Opening stock</button>}/>{error&&<div className="error">{error}</div>}<div className="cards three"><Metric label="Tracked products" value={String(summary?.product_count??0)} hint="With inventory enabled"/><Metric label="Units on hand" value={Number(summary?.total_quantity??0).toLocaleString()} hint="Across tracked products"/><Metric label="Stock value" value={money(Number(summary?.total_value??0))} hint="Weighted-average value"/></div><div className="card table-wrap"><table><div className="card">
+[membership.organization_id]);async function opening(e:React.FormEvent){e.preventDefault();const{error}=await supabase.rpc('post_inventory_opening',{p_org:membership.organization_id,p_product:form.product,p_date:form.date,p_quantity:Number(form.qty),p_unit_cost:Number(form.cost),p_reference:form.reference||null});if(error)setError(error.message);else{setOpen(false);load()}}return <><PageTitle title="Inventory" subtitle="Movement ledger and weighted-average valuation." action={<button onClick={()=>setOpen(true)}>+ Opening stock</button>}/>{error&&<div className="error">{error}</div>}<div className="cards three"><Metric label="Tracked products" value={String(summary?.product_count??0)} hint="With inventory enabled"/><Metric label="Units on hand" value={Number(summary?.total_quantity??0).toLocaleString()} hint="Across tracked products"/><Metric label="Stock value" value={money(Number(summary?.total_value??0))} hint="Weighted-average value"/></div>
+<div className="card">
   <h3>Stock balance by product</h3>
   <div className="table-wrap">
     <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>SKU</th>
+          <th>Quantity on hand</th>
+          <th>Average cost</th>
+          <th>Stock value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {balances.map(b=><tr key={b.product_id}>
+          <td>{b.name}</td>
+          <td>{b.sku||'—'}</td>
+          <td>{Number(b.quantity_on_hand).toLocaleString()} {b.unit}</td>
+          <td>{money(Number(b.average_cost))}</td>
+          <td>{money(Number(b.inventory_value))}</td>
+        </tr>)}
+      </tbody>
+    </table>
+    {!balances.length&&<Empty text="No stock balances found."/>}
+  </div>
+</div>
+<div className="card table-wrap">
+  <table>
       <thead>
         <tr>
           <th>Product</th>
