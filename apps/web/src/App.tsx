@@ -265,7 +265,32 @@ async function load(){
   setProducts(p.data||[]);
   setBalances(b.data||[]);
 }
-[membership.organization_id]);async function opening(e:React.FormEvent){e.preventDefault();const{error}=await supabase.rpc('post_inventory_opening',{p_org:membership.organization_id,p_product:form.product,p_date:form.date,p_quantity:Number(form.qty),p_unit_cost:Number(form.cost),p_reference:form.reference||null});if(error)setError(error.message);else{setOpen(false);load()}}return <><PageTitle title="Inventory" subtitle="Movement ledger and weighted-average valuation." action={<button onClick={()=>setOpen(true)}>+ Opening stock</button>}/>{error&&<div className="error">{error}</div>}<div className="cards three"><Metric label="Tracked products" value={String(summary?.product_count??0)} hint="With inventory enabled"/><Metric label="Units on hand" value={Number(summary?.total_quantity??0).toLocaleString()} hint="Across tracked products"/><Metric label="Stock value" value={money(Number(summary?.total_value??0))} hint="Weighted-average value"/></div><div className="card table-wrap"><table><thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Unit cost</th><th>Source</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.movement_date}</td><td>{r.products?.name||'—'}</td><td>{r.movement_type}</td><td>{Number(r.quantity).toLocaleString()}</td><td>{money(r.unit_cost)}</td><td>{r.source_type||'—'}</td></tr>)}</tbody></table>{!rows.length&&<Empty text="No inventory movements yet."/>}</div>{open&&<Modal title="Opening inventory" onClose={()=>setOpen(false)}><form onSubmit={opening}><label>Product<select value={form.product} onChange={e=>setForm({...form,product:e.target.value})} required><option value="">Select product</option>{products.map(p=><option key={p.id} value={p.id}>{p.name} ({p.unit})</option>)}</select></label><div className="grid2"><label>Date<DateField value={form.date} onChange={value=>setForm({...form,date:value})} required/></label><label>Quantity<input type="number" min="0.000001" step="0.000001" value={form.qty} onChange={e=>setForm({...form,qty:e.target.value})} required/></label></div><div className="grid2"><label>Unit cost<input type="number" min="0" step="0.000001" value={form.cost} onChange={e=>setForm({...form,cost:e.target.value})} required/></label><label>Reference<input value={form.reference} onChange={e=>setForm({...form,reference:e.target.value})}/></label></div><button>Add opening stock</button></form></Modal>}</>}
+[membership.organization_id]);async function opening(e:React.FormEvent){e.preventDefault();const{error}=await supabase.rpc('post_inventory_opening',{p_org:membership.organization_id,p_product:form.product,p_date:form.date,p_quantity:Number(form.qty),p_unit_cost:Number(form.cost),p_reference:form.reference||null});if(error)setError(error.message);else{setOpen(false);load()}}return <><PageTitle title="Inventory" subtitle="Movement ledger and weighted-average valuation." action={<button onClick={()=>setOpen(true)}>+ Opening stock</button>}/>{error&&<div className="error">{error}</div>}<div className="cards three"><Metric label="Tracked products" value={String(summary?.product_count??0)} hint="With inventory enabled"/><Metric label="Units on hand" value={Number(summary?.total_quantity??0).toLocaleString()} hint="Across tracked products"/><Metric label="Stock value" value={money(Number(summary?.total_value??0))} hint="Weighted-average value"/></div><div className="card table-wrap"><table><div className="card">
+  <h3>Stock balance by product</h3>
+  <div className="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>SKU</th>
+          <th>Quantity on hand</th>
+          <th>Average cost</th>
+          <th>Stock value</th>
+        </tr>
+      </thead>
+      <tbody>
+        {balances.map(b=><tr key={b.product_id}>
+          <td>{b.name}</td>
+          <td>{b.sku||'—'}</td>
+          <td>{Number(b.quantity_on_hand).toLocaleString()} {b.unit}</td>
+          <td>{money(Number(b.average_cost))}</td>
+          <td>{money(Number(b.inventory_value))}</td>
+        </tr>)}
+      </tbody>
+    </table>
+    {!balances.length&&<Empty text="No stock balances found."/>}
+  </div>
+</div><thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Unit cost</th><th>Source</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.movement_date}</td><td>{r.products?.name||'—'}</td><td>{r.movement_type}</td><td>{Number(r.quantity).toLocaleString()}</td><td>{money(r.unit_cost)}</td><td>{r.source_type||'—'}</td></tr>)}</tbody></table>{!rows.length&&<Empty text="No inventory movements yet."/>}</div>{open&&<Modal title="Opening inventory" onClose={()=>setOpen(false)}><form onSubmit={opening}><label>Product<select value={form.product} onChange={e=>setForm({...form,product:e.target.value})} required><option value="">Select product</option>{products.map(p=><option key={p.id} value={p.id}>{p.name} ({p.unit})</option>)}</select></label><div className="grid2"><label>Date<DateField value={form.date} onChange={value=>setForm({...form,date:value})} required/></label><label>Quantity<input type="number" min="0.000001" step="0.000001" value={form.qty} onChange={e=>setForm({...form,qty:e.target.value})} required/></label></div><div className="grid2"><label>Unit cost<input type="number" min="0" step="0.000001" value={form.cost} onChange={e=>setForm({...form,cost:e.target.value})} required/></label><label>Reference<input value={form.reference} onChange={e=>setForm({...form,reference:e.target.value})}/></label></div><button>Add opening stock</button></form></Modal>}</>}
 
 function Placeholder({title}:{title:string}){return <><PageTitle title={title} subtitle="This module is reserved for the next implementation step."/><section className="card panel"><h2>Coming next</h2><p className="muted">The database foundation is already in place. The next phase will connect this module to its complete workflow, permissions and reports.</p></section></>}
 
