@@ -495,6 +495,84 @@ function Placeholder({title}:{title:string}){return <><PageTitle title={title} s
 
 function InviteRoute({session}:{session:any}){const {token}=useParams();const nav=useNavigate();if(!session)return <Auth mode="login"/>;return <InvitationAcceptance token={token||''} onAccepted={()=>nav('/')}/>;}
 
+function ResetPassword() {
+  const nav=useNavigate();
+  const [password,setPassword]=useState('');
+  const [confirmPassword,setConfirmPassword]=useState('');
+  const [showPassword,setShowPassword]=useState(false);
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [done,setDone]=useState(false);
+
+  async function submit(e:React.FormEvent) {
+    e.preventDefault();
+    setError('');
+
+    if(password.length<8)
+      return setError('Password must contain at least 8 characters.');
+
+    if(/\s/.test(password))
+      return setError('Spaces are not allowed in passwords.');
+
+    if(password!==confirmPassword)
+      return setError('Passwords do not match.');
+
+    setBusy(true);
+
+    const {error}=await supabase.auth.updateUser({password});
+
+    setBusy(false);
+
+    if(error) return setError(error.message);
+
+    setDone(true);
+  }
+
+  return <main className="auth-shell">
+    <div className="card auth-card">
+      <div className="brand">Biz<span>Ledger</span></div>
+      <h1>Choose a new password</h1>
+
+      {done ? <>
+        <p>Your password has been updated successfully.</p>
+        <button onClick={()=>nav('/login')}>Continue to sign in</button>
+      </> : <>
+        <p className="muted">Your password must contain at least 8 characters and no spaces.</p>
+
+        <form onSubmit={submit}>
+          <label>New password
+            <input
+              type={showPassword?'text':'password'}
+              value={password}
+              onChange={e=>setPassword(e.target.value)}
+              required
+            />
+          </label>
+
+          <label>Confirm new password
+            <input
+              type={showPassword?'text':'password'}
+              value={confirmPassword}
+              onChange={e=>setConfirmPassword(e.target.value)}
+              required
+            />
+          </label>
+
+          <button type="button" className="link-button" onClick={()=>setShowPassword(!showPassword)}>
+            {showPassword?'Hide passwords':'Show passwords'}
+          </button>
+
+          {error&&<div className="error">{error}</div>}
+
+          <button disabled={busy}>
+            {busy?'Updating…':'Update password'}
+          </button>
+        </form>
+      </>}
+    </div>
+  </main>;
+}
+
 function App(){
   const[session,setSession]=useState<any>(null);
   const[memberships,setMemberships]=useState<Membership[]>([]);
