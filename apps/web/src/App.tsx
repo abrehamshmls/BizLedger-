@@ -595,7 +595,7 @@ function App(){
   async function signOut(){await supabase.auth.signOut();setSession(null);setMemberships([]);setCurrentOrgId('');localStorage.removeItem('bizledger_active_org');}
   if(loading)return <div className="loading">Loading BizLedger…</div>;
   const membership=memberships.find(m=>m.organization_id===currentOrgId);
-  return <Routes><Route path="/invite/:token" element={<InviteRoute session={session}/>}/><Route path="/login" element={session?<Navigate to="/"/>:<Auth mode="login"/>}/><Route path="/signup" element={session?<Navigate to="/"/>:<Auth mode="signup"/>}/>{session?<Route path="*" element={membership?<Shell membership={membership} memberships={memberships} onOrganizationChange={switchOrganization} onSignOut={signOut}><Routes>
+  return <Routes><Route path="/reset-password" element={<ResetPassword/>}/><Route path="/invite/:token" element={<InviteRoute session={session}/>}/><Route path="/login" element={session?<Navigate to="/"/>:<Auth mode="login"/>}/><Route path="/signup" element={session?<Navigate to="/"/>:<Auth mode="signup"/>}/>{session?<Route path="*" element={membership?<Shell membership={membership} memberships={memberships} onOrganizationChange={switchOrganization} onSignOut={signOut}><Routes>
     <Route path="/" element={<Dashboard membership={membership}/>}/>
     <Route path="/contacts" element={<Contacts organizationId={membership.organization_id}/>}/>
     <Route path="/products" element={<Products organizationId={membership.organization_id}/>}/>
