@@ -29,11 +29,116 @@ type Purchase = { id:string; invoice_number:string; purchase_date:string; suppli
 const money=(n:number)=>`ETB ${Number(n||0).toLocaleString('en-ET',{minimumFractionDigits:2,maximumFractionDigits:2})}`;
 const today=()=>new Date().toISOString().slice(0,10);
 
+
 function Auth({ mode }:{mode:'login'|'signup'}) {
-  const nav=useNavigate(); const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [fullName,setFullName]=useState(''); const [error,setError]=useState(''); const [busy,setBusy]=useState(false);
-  async function submit(e:React.FormEvent){e.preventDefault();setError('');setBusy(true);const r=mode==='login'?await supabase.auth.signInWithPassword({email,password}):await supabase.auth.signUp({email,password,options:{data:{full_name:fullName}}});setBusy(false);if(r.error)return setError(r.error.message);if(mode==='signup'&&!r.data.session)return setError('Account created. Check your email to confirm your account.');nav('/')}
-  return <main className="auth-shell"><div className="card auth-card"><div className="brand">Biz<span>Ledger</span></div><h1>{mode==='login'?'Sign in':'Create your account'}</h1><p className="muted">Business management built for Ethiopian SMEs.</p><form onSubmit={submit}>{mode==='signup'&&<label>Full name<input value={fullName} onChange={e=>setFullName(e.target.value)} required/></label>}<label>Email<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Password<input type="password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required/></label>{error&&<div className="error">{error}</div>}<button disabled={busy}>{busy?'Please wait…':mode==='login'?'Sign in':'Create account'}</button></form><button className="link-button" onClick={()=>nav(mode==='login'?'/signup':'/login')}>{mode==='login'?'Create an account':'Already have an account? Sign in'}</button></div></main>
+  const nav=useNavigate();
+  const [email,setEmail]=useState('');
+  const [password,setPassword]=useState('');
+  const [fullName,setFullName]=useState('');
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [showPassword,setShowPassword]=useState(false);
+  const [forgot,setForgot]=useState(false);
+
+  async function submit(e:React.FormEvent){
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+
+    try {
+      if(forgot){
+        const {error}=await supabase.auth.resetPasswordForEmail(email,{
+          redirectTo:`${window.location.origin}/reset-password`
+        });
+        if(error) throw error;
+        setError('If an account exists for this email, a password reset link will be sent.');
+        setBusy(false);
+        return;
+      }
+
+      if(mode==='signup'){
+        if(password.length<8) throw new Error('Password must contain at least 8 characters.');
+        if(/\s/.test(password)) throw new Error('Spaces are not allowed in passwords.');
+      }
+
+      const r=mode==='login'
+        ? await supabase.auth.signInWithPassword({email,password})
+        : await supabase.auth.signUp({email,password,options:{data:{full_name:fullName}}});
+
+      if(r.error) throw r.error;
+
+      if(mode==='signup'&&!r.data.session){
+        setError('Account created. Check your email to confirm your account.');
+        setBusy(false);
+        return;
+      }
+
+      nav('/');
+    } catch(err:any) {
+      setError(err.message||'Something went wrong. Please try again.');
+    }
+
+    setBusy(false);
+  }
+
+  return <main className="auth-shell">
+    <div className="card auth-card">
+      <div className="brand">Biz<span>Ledger</span></div>
+      <h1>{forgot?'Reset your password':mode==='login'?'Sign in':'Create your account'}</h1>
+      <p className="muted">Business management built for Ethiopian SMEs.</p>
+
+      <form onSubmit={submit}>
+        {mode==='signup'&&!forgot&&
+          <label>Full name<input value={fullName} onChange={e=>setFullName(e.target.value)} required/></label>
+        }
+
+        <label>Email
+          <input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/>
+        </label>
+
+        {!forgot&&
+          <label>Password
+            <input
+              type={showPassword?'text':'password'}
+              minLength={mode==='signup'?8:undefined}
+              value={password}
+              onChange={e=>setPassword(e.target.value)}
+              required
+            />
+          </label>
+        }
+
+        {!forgot&&!showPassword&&<button type="button" className="link-button" onClick={()=>setShowPassword(true)}>Show password</button>}
+        {!forgot&&showPassword&&<button type="button" className="link-button" onClick={()=>setShowPassword(false)}>Hide password</button>}
+
+        {error&&<div className="error">{error}</div>}
+
+        <button disabled={busy}>
+          {busy?'Please wait…':forgot?'Send reset link':mode==='login'?'Sign in':'Create account'}
+        </button>
+      </form>
+
+      {mode==='login'&&!forgot&&
+        <button type="button" className="link-button" onClick={()=>{setForgot(true);setError('');}}>
+          Forgot password?
+        </button>
+      }
+
+      {forgot&&
+        <button type="button" className="link-button" onClick={()=>{setForgot(false);setError('');}}>
+          Back to sign in
+        </button>
+      }
+
+      {!forgot&&
+        <button type="button" className="link-button" onClick={()=>nav(mode==='login'?'/signup':'/login')}>
+          {mode==='login'?'Create an account':'Already have an account? Sign in'}
+        </button>
+      }
+    </div>
+  </main>;
 }
+
 function Onboarding({onCreated}:{onCreated:()=>void}){const[name,setName]=useState('');const[tin,setTin]=useState('');const[license,setLicense]=useState('');const[phone,setPhone]=useState('');const[error,setError]=useState('');const[busy,setBusy]=useState(false);async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setError('');const{error}=await supabase.rpc('create_organization',{p_name:name,p_tin:tin||null,p_trade_license:license||null,p_phone:phone||null});setBusy(false);if(error)return setError(error.message);onCreated()}return <main className="auth-shell"><div className="card auth-card wide"><div className="brand">Biz<span>Ledger</span></div><h1>Set up your business</h1><p className="muted">Create your private workspace and become its Owner.</p><form onSubmit={submit}><label>Business name<input value={name} onChange={e=>setName(e.target.value)} required/></label><div className="grid2"><label>TIN<input value={tin} onChange={e=>setTin(e.target.value)}/></label><label>Trade license<input value={license} onChange={e=>setLicense(e.target.value)}/></label></div><label>Phone<input value={phone} onChange={e=>setPhone(e.target.value)}/></label>{error&&<div className="error">{error}</div>}<button disabled={busy}>{busy?'Creating workspace…':'Create business workspace'}</button></form></div></main>}
 
 function Modal({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}){return <div className="modal-backdrop"><div className="modal card"><div className="modal-head"><h2>{title}</h2><button className="icon-btn" onClick={onClose}>×</button></div>{children}</div></div>}
